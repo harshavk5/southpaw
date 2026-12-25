@@ -1,6 +1,6 @@
 # Southpaw
 
-A hundred and six phone games you can play entirely with your left hand. No second hand, no tilting, no accounts, no ads, no tracking.
+A hundred and five phone games you can play entirely with your left hand. No second hand, no tilting, no accounts, no ads, no tracking.
 Made for anyone who grew up with cassettes, carrom and one TV channel. Lose a life and the game will have something to say about it.
 
 | Group | Games | What's in it |
@@ -8,7 +8,7 @@ Made for anyone who grew up with cassettes, carrom and one TV channel. Lose a li
 | Marathon | 6 | Gully Survivor, Chai Empire, Bhoot Bungalow, Borewell, Ladoo Drop, On-Call Deck. Hours long, and saved as you play |
 | Classics | 17 | Lighthouse, Wire Goat, Thumb Pinball, Pocket Golf and friends |
 | Street | 19 | Goti, Lagori, Gilli Danda, Gully Cricket, Kabaddi, Carrom, Pen Fight and more |
-| Arcade | 22 | Antenna Duty, Pencil Rewind, Samosa Snake, Mosquito Bat, Well of Death and more |
+| Arcade | 21 | Antenna Duty, Pencil Rewind, Samosa Snake, Mosquito Bat, Well of Death and more |
 | School | 25 | Trump Cards, Dots and Boxes, T9 Texter, Snakes and Ladders, Suitcase Lock and more |
 | Coders | 17 | Shell games: What Prints?, Chmod Chowk, Exit Code, Pipeworks, Bug Squash and more |
 
@@ -30,7 +30,7 @@ All in `public/`:
 | File | Holds |
 |---|---|
 | `games.js`, `more.js` | The 17 classics |
-| `street.js`, `arcade.js`, `school.js`, `shell.js` | 83 quick games, by group |
+| `street.js`, `arcade.js`, `school.js`, `shell.js` | 82 quick games, by group |
 | `long.js` | The 6 marathon games |
 | `kit.js` | Shared pieces, and the roasts (`ROASTS` and `ROASTS_SH`) |
 | `menu.js` | Icons, colours and groups |
@@ -53,7 +53,7 @@ Connect this repo under *Workers & Pages*, with an empty build command, or run `
 ## Test
 
 ```bash
-node tests/hundred.js  # bots play the 83 quick games: each can be scored in, none crash
+node tests/hundred.js  # bots play the 82 quick games: each can be scored in, none crash
 node tests/long.js     # long sessions of the marathon games: balance, saving, reopening (about 3 minutes)
 node tests/shell.js    # shell answers are compared with real bash (needs Linux)
 node tests/levels.js   # every ice puzzle can be solved
