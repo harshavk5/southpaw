@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Southpaw: games for one left hand</title>
+<meta name="description" content="Four free phone games you can play completely with your left hand. No second hand, no tilting, no sign-up.">
+<meta name="theme-color" content="#2b2250">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="c" aria-hidden="true"></canvas>
+
+  <section id="home" class="screen">
+    <header>
+      <h1>Southpaw</h1>
+      <p id="blurb">Four games for one left hand.<br>Pick a ring with your thumb.</p>
+    </header>
+    <svg id="rings" role="group" aria-label="Choose a game"></svg>
+  </section>
+
+  <section id="settings" class="screen" hidden>
+    <header><h2>Settings</h2><p>Everything here saves by itself. The shaded area is where your thumb moves while playing.</p></header>
+    <div id="arc" aria-hidden="true"></div>
+    <div class="low">
+      <button class="opt" data-set="reach"><span>Thumb reach</span><b></b></button>
+      <button class="opt" data-set="pace"><span>Speed</span><b></b></button>
+      <button class="opt" data-set="sound"><span>Sound</span><b></b></button>
+      <button class="opt" data-set="buzz"><span>Vibration</span><b></b></button>
+      <button class="go" data-act="home">Done</button>
+    </div>
+  </section>
+
+  <div id="hud" hidden>
+    <div id="score" aria-live="off">0</div>
+    <div id="side"></div>
+  </div>
+  <p id="hint" hidden></p>
+  <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <div id="tools" hidden><button data-act="undo">Undo</button><button data-act="restart">Restart</button></div>
+
+  <section id="panel" class="screen" hidden role="dialog" aria-labelledby="ptitle">
+    <header><h2 id="ptitle"></h2><p id="ptext"></p></header>
+    <div class="low" id="pbuttons"></div>
+  </section>
+  <div id="live" class="sr" aria-live="polite"></div>
+</main>
+<script src="games.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
