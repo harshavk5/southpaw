@@ -17,7 +17,7 @@ function tone(f, len, type = 'sine', vol = .16, to = f, at = 0) {
 }
 const sounds = {
   good: n => { tone(523, .14); tone(784, .2, 'sine', .16, 784, .08); if (n > 1) tone(1047, .28, 'sine', .16, 1047, .16); },
-  bad: () => tone(190, .3, 'triangle', .22, 90), hop: () => tone(300, .14, 'triangle', .12, 560), slide: () => tone(520, .16, 'sine', .08, 330),
+  bad: () => tone(190, .3, 'triangle', .22, 90), hop: () => tone(300, .14, 'triangle', .12, 560), click: () => { tone(1500, .04, 'square', .07); tone(900, .05, 'square', .06, 900, .06); }, slide: () => tone(520, .16, 'sine', .08, 330),
   bell: i => { const f = [330, 440, 554, 659][i]; tone(f, .5, 'sine', .2); tone(f * 2, .3, 'sine', .06); }
 };
 
@@ -55,16 +55,16 @@ function pause() { if ((state !== 'play' && state !== 'ready') || !game) return;
 /* The home screen: each game is a ring around the point your thumb pivots on. */
 const NS = 'http://www.w3.org/2000/svg', el = (n, a, ...kids) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
 function rings() {
-  const outer = Math.min(env.W * .97, env.H * .6), core = outer * .22, w = (outer - core) / 4, svg = $('#rings');
+  const outer = Math.min(env.W * .97, env.H * .6), core = outer * .18, w = (outer - core) / GAMES.length, svg = $('#rings');
   svg.setAttribute('width', outer); svg.setAttribute('height', outer); svg.setAttribute('viewBox', `0 0 ${outer} ${outer}`); svg.replaceChildren();
-  const arc = r => `M0 ${outer - r}A${r} ${r} 0 0 1 ${r} ${outer}`, colours = ['#ffd84d', '#4fd0c6', '#ff6b8f', '#ff8a3d'];
+  const arc = r => `M0 ${outer - r}A${r} ${r} 0 0 1 ${r} ${outer}`, colours = ['#ffd84d', '#4fd0c6', '#ff6b8f', '#c3a2ff', '#8fc1ff', '#ff8a3d'];
   const item = (label, fn, ...kids) => { const n = el('g', {role: 'button', tabindex: 0, 'aria-label': label}, ...kids); const run = () => { wake(); fn(); }; n.onclick = run; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(); } }; svg.append(n); };
   [...GAMES.keys()].reverse().forEach(i => {
     const G = GAMES[i], r1 = core + w * (i + 1), r0 = core + w * i + 5, best = store.get(G.id + ':best', 0), mid = (r0 + r1) / 2, id = 'tp' + i, note = best ? (G.id === 'slippery' ? `level ${best + 1}` : `best ${best}`) : G.gesture.toLowerCase();
-    const size = Math.min(w * .5, mid * .27), tp = (dy, txt, cls, fs) => { const t = el('text', {class: cls, dy, 'font-size': fs, 'text-anchor': 'middle'}); const p = el('textPath', {href: '#' + id, startOffset: '50%'}); p.textContent = txt; t.append(p); return t; };
+    const size = Math.min(w * .5, mid * .27), sub = Math.max(11, Math.min(15, w * .29)), tp = (dy, txt, cls, fs) => { const t = el('text', {class: cls, dy, 'font-size': fs, 'text-anchor': 'middle'}); const p = el('textPath', {href: '#' + id, startOffset: '50%'}); p.textContent = txt; t.append(p); return t; };
     item(`${G.title}. ${G.gesture} to play. ${best ? note : ''}`, () => play(G),
       el('path', {class: 'band', d: `M0 ${outer - r1}A${r1} ${r1} 0 0 1 ${r1} ${outer}H${r0}A${r0} ${r0} 0 0 0 0 ${outer - r0}Z`, fill: colours[i]}), el('path', {id, d: arc(mid), fill: 'none'}),
-      tp(size * .08, G.title, 'name', size), tp(size * .08 + 16, note, 'best', 15));
+      tp(size * .1, G.title, 'name', size), tp(size * .1 + sub, note, 'best', sub));
   });
   const c = core * .42, y = outer - core * .4;
   item('Settings', settings, el('path', {class: 'band', d: `M0 ${outer}V${outer - core}A${core} ${core} 0 0 1 ${core} ${outer}Z`, fill: '#f3eeff'}),

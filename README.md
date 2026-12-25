@@ -1,12 +1,14 @@
 # Southpaw
 
-Four phone games you can play entirely with your left hand. No second hand, no tilting, no accounts, no tracking.
+Six phone games you can play entirely with your left hand. No second hand, no tilting, no accounts, no tracking.
 
 | Game | Gesture |
 |---|---|
 | Lighthouse | Slide to aim the beam at boats before they reach the rocks |
 | Lily Leap | Hold to stretch the jump, let go to leap |
 | Slippery | Swipe to solve ice puzzles, with no timer |
+| Kite Day | Aim a camera at the kites and let go to take the photo |
+| Wire Goat | Tap to hop, hold for a bigger hop, stay down under the lanterns |
 | Echo | Tap the tune back, at your own pace |
 
 ## Design rules
@@ -38,7 +40,8 @@ npx wrangler deploy
 ## Test
 
 ```bash
-node tests/levels.js
+node tests/levels.js   # every ice puzzle can be solved
+node tests/goat.js     # every jump leaves fair room for error
 ```
 
 ## Font

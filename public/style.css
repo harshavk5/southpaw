@@ -17,7 +17,7 @@ header p{margin:8px 0 0;max-width:19em}
 #rings{position:absolute;left:0;bottom:0;overflow:visible}
 #rings g{cursor:pointer;outline:none}
 #rings text{font-weight:800;fill:var(--ink);pointer-events:none}
-#rings .best{font-weight:600;font-size:15px}
+#rings .best{font-weight:600}
 #rings g:focus-visible path.band{stroke:var(--paper);stroke-width:5}
 #rings g:active path.band{filter:brightness(1.12)}
 button{font:inherit;font-weight:700;color:var(--ink);border:0;cursor:pointer;touch-action:manipulation}
@@ -35,7 +35,7 @@ button:focus-visible{outline:4px solid var(--paper);outline-offset:3px}
 #hud{position:absolute;inset:0;pointer-events:none}
 #score{position:absolute;left:calc(var(--l) + 8px);top:var(--t);font-size:54px;font-weight:800;line-height:1}
 #side{position:absolute;right:18px;top:calc(var(--t) + 12px);font-size:20px;font-weight:700;text-align:right}
-#hint{position:absolute;left:calc(var(--l) + 8px);right:24px;top:calc(var(--t) + 62px);margin:0;font-size:21px;font-weight:600;line-height:1.25;pointer-events:none}
+#hint{position:absolute;left:14px;right:14px;top:calc(var(--t) + 74px);margin:0;padding:12px 14px;border-radius:16px;background:rgba(26,19,56,.86);font-size:21px;font-weight:600;line-height:1.25;pointer-events:none}
 #pause{position:absolute;left:calc(var(--l) + 4px);width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center}
 #pause.corner{bottom:calc(var(--b) + 5px)!important}
 #tools{position:absolute;left:calc(var(--l) + 68px);bottom:calc(var(--b) + 4px);display:flex;gap:10px}

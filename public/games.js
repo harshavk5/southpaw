@@ -269,5 +269,141 @@ class Echo {
 }
 Object.assign(Echo, {id:'echo', title:'Echo', gesture:'Tap', hint:'', intro:'Watch the bells ring, then tap them back in the same order. The tune grows by one note each round. Take as long as you need.'});
 
-const GAMES = [Echo, Slippery, Lily, Lighthouse];
-if (typeof module !== 'undefined') module.exports = {makeLevel, slide, solve, DIRS};
+/* ---------- Aim: Kite Day ---------- */
+class Kites {
+  constructor(e) { this.e = e; this.t = 0; this.score = 0; this.roll = 1; this.got = 0; this.film = 12; this.sky = []; this.next = 0; this.held = false; this.photo = null; this.news = 0;
+    this.x = this.tx = e.W / 2; this.y = this.ty = (this.top + this.low) / 2; for (let i = 0; i < 5; i++) { this.spawn(); this.sky.at(-1).y = rnd(this.top, this.low); } }
+  get top() { return 118; } get low() { return this.e.H - this.e.reach - 74; }
+  get need() { return 12 + this.roll * 8; } get fw() { return Math.max(88, 118 - this.roll * 5); } get fh() { return this.fw * .8; }
+  spawn() {
+    const {W} = this.e, k = Math.random(), kind = k < .14 ? 'crow' : k < .28 ? 'gold' : 'kite', side = Math.random() < .5 ? -1 : 1;
+    if (kind === 'crow') this.sky.push({kind, x: side < 0 ? -30 : W + 30, y: rnd(this.top, this.low - 30), vx: -side * rnd(48, 74), vy: 0, ph: rnd(0, TAU)});
+    else this.sky.push({kind, x: rnd(20, W - 20), y: this.low + 60, vx: rnd(-16, 16), vy: -rnd(26, 38) * (kind === 'gold' ? 1.7 : 1) * (1 + this.roll * .05), ph: rnd(0, TAU), c: [C.rose, C.aqua, C.paper, '#9d7bff'][Math.floor(rnd(0, 4))]});
+  }
+  px(k) { return k.kind === 'crow' ? k.x : k.x + Math.sin(this.t * 1.3 + k.ph) * 22; }
+  py(k) { return k.y + Math.sin(this.t * (k.kind === 'crow' ? 3 : 1.9) + k.ph) * 7; }
+  // The thumb's small corner of the screen stands for the whole sky, so nothing is out of reach.
+  aim(p) { const {W, H, reach} = this.e; this.tx = clamp((p.x - 24) / (reach - 14), 0, 1) * W; this.ty = this.top + clamp((p.y - (H - reach - 14)) / (reach - 14), 0, 1) * (this.low - this.top); }
+  down(p) { this.held = true; this.aim(p); } move(p) { this.aim(p); }
+  up() { if (this.held) { this.held = false; this.snap(); } }
+  cancel() { this.held = false; }
+  key(k, isDown) { const s = 34; if (k === 'act' && isDown) this.snap(); if (k === 'left') this.tx -= s; if (k === 'right') this.tx += s; if (k === 'up') this.ty -= s; if (k === 'down') this.ty += s; this.tx = clamp(this.tx, 0, this.e.W); this.ty = clamp(this.ty, this.top, this.low); }
+  snap() {
+    if (this.film <= 0 || (this.photo && this.photo.t < .25)) return;
+    this.film--; const inside = this.sky.filter(k => Math.abs(this.px(k) - this.x) < this.fw / 2 && Math.abs(this.py(k) - this.y) < this.fh / 2), crow = inside.some(k => k.kind === 'crow'), kites = inside.filter(k => k.kind !== 'crow');
+    const pts = crow ? 0 : kites.reduce((n, k) => n + (k.kind === 'gold' ? 3 : 1), 0) * kites.length;
+    this.got += pts; this.score += pts;
+    this.photo = {t: 0, pts, crow, items: inside.map(k => ({...k, dx: this.px(k) - this.x, dy: this.py(k) - this.y}))};
+    this.e.play('click'); if (pts) this.e.play('good', kites.length); this.e.buzz(pts ? 18 : 8);
+  }
+  update(dt) {
+    const e = this.e, d = dt * e.pace; this.t += d; this.x += (this.tx - this.x) * Math.min(1, dt * 16); this.y += (this.ty - this.y) * Math.min(1, dt * 16);
+    if (this.photo) this.photo.t += dt; this.news = Math.max(0, this.news - dt);
+    for (const k of this.sky) { k.x += k.vx * d; k.y += k.vy * d; }
+    this.sky = this.sky.filter(k => k.y > this.top - 70 && k.x > -50 && k.x < e.W + 50);
+    if ((this.next -= d) <= 0) { this.spawn(); this.next = rnd(.7, 1.25); }
+    e.hud(this.score, `Film ${this.film}\nRoll ${this.roll}: ${this.got} of ${this.need}`);
+    if (this.film <= 0 && this.photo.t > 1) {
+      if (this.got >= this.need) { this.roll++; this.film = 12; this.got = 0; this.news = 2; e.play('good', 3); }
+      else e.over(this.score, `You needed ${this.need} on that roll and got ${this.got}.`);
+    }
+  }
+  item(g, k, x, y) {
+    g.save(); g.translate(x, y);
+    if (k.kind === 'crow') {
+      const f = Math.sin(this.t * 9 + k.ph) * 9; g.scale(k.vx > 0 ? 1 : -1, 1); g.fillStyle = C.ink; g.beginPath(); g.ellipse(0, 0, 13, 6, 0, 0, TAU); g.fill(); disc(g, 12, -4, 5.5, C.ink);
+      g.beginPath(); g.moveTo(-6, -2); g.lineTo(-12, -14 - f); g.lineTo(6, -2); g.fill(); g.beginPath(); g.moveTo(-12, 0); g.lineTo(-23, -5); g.lineTo(-22, 5); g.fill();
+      g.fillStyle = C.lemon; g.beginPath(); g.moveTo(16, -6); g.lineTo(24, -3); g.lineTo(16, -2); g.fill(); disc(g, 13, -5, 1.6, C.paper);
+    } else {
+      const c = k.kind === 'gold' ? C.lemon : k.c; g.rotate(Math.sin(this.t * 1.3 + k.ph) * .25);
+      g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 19); g.quadraticCurveTo(9, 30, 0, 40); g.quadraticCurveTo(-8, 49, 1, 58); g.stroke();
+      g.fillStyle = c; g.beginPath(); g.moveTo(0, -21); g.lineTo(18, -1); g.lineTo(0, 20); g.lineTo(-18, -1); g.fill();
+      g.fillStyle = 'rgba(26,19,56,.28)'; g.beginPath(); g.moveTo(0, -21); g.lineTo(18, -1); g.lineTo(0, -1); g.lineTo(0, 20); g.lineTo(-18, -1); g.lineTo(0, -1); g.fill();
+      if (k.kind === 'gold') disc(g, 0, -1, 5, C.tangerine);
+    }
+    g.restore();
+  }
+  draw(g) {
+    const {W, H, reach} = this.e, s = g.createLinearGradient(0, 0, 0, this.low + 60); s.addColorStop(0, '#2c4a8f'); s.addColorStop(.62, '#c2608a'); s.addColorStop(1, '#ffa45c');
+    g.fillStyle = s; g.fillRect(0, 0, W, H); disc(g, W * .74, this.low - 6, 44, '#ffd9a0');
+    for (const k of this.sky) this.item(g, k, this.px(k), this.py(k));
+    const base = this.low + 26; g.fillStyle = C.ink; g.fillRect(0, base + 26, W, H);
+    for (let i = 0, x = 0; x < W; i++) { const w = 42 + (i * 37) % 40, h = 12 + (i * 53) % 46; g.fillRect(x, base + 30 - h, w, h + 4); if (i % 3 === 1) { g.fillRect(x + 8, base + 14 - h, 18, 18); } if (i % 3 === 2) g.fillRect(x + w / 2, base + 8 - h, 3, 24); x += w; }
+    g.fillStyle = '#33285f'; g.beginPath(); g.roundRect(12, H - reach - 26, reach + 12, reach + 14, 26); g.fill();
+    disc(g, 24 + this.tx / W * (reach - 14), H - reach - 14 + (this.ty - this.top) / (this.low - this.top) * (reach - 14), this.held ? 26 : 18, this.held ? C.lemon : '#6a59c4');
+    const w = this.fw, h = this.fh, x = this.x, y = this.y, q = 17; g.strokeStyle = C.paper; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath();
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = x + a * w / 2, Y = y + b * h / 2; g.moveTo(X - a * q, Y); g.lineTo(X, Y); g.lineTo(X, Y - b * q); } g.stroke(); disc(g, x, y, 3, C.paper);
+    if (this.photo && this.photo.t < 1.5) {
+      const p = this.photo; if (p.t < .12) { g.fillStyle = `rgba(255,255,255,${.7 - p.t * 5.8})`; g.fillRect(0, 0, W, H); }
+      const pw = Math.min(118, W - reach - 44), ph = pw * .8, X = W - pw - 14, Y = H - ph - 74 + Math.max(0, .15 - p.t) * 300;
+      g.save(); g.translate(X, Y); g.rotate(.04); g.fillStyle = C.paper; g.fillRect(-7, -7, pw + 14, ph + 42); g.beginPath(); g.rect(0, 0, pw, ph); g.save(); g.clip(); g.fillStyle = '#c2608a'; g.fillRect(0, 0, pw, ph);
+      g.translate(pw / 2, ph / 2); g.scale(pw / this.fw, pw / this.fw); for (const k of p.items) this.item(g, k, k.dx, k.dy); g.restore();
+      g.fillStyle = C.ink; g.font = '800 19px Baloo,system-ui'; g.textAlign = 'left'; g.fillText(p.crow ? 'Crow!' : p.pts ? '+' + p.pts : 'Just sky', 2, ph + 24); g.restore();
+    }
+    if (this.news) { g.fillStyle = C.lemon; g.font = '800 34px Baloo,system-ui'; g.textAlign = 'left'; g.fillText('New roll of film!', 22, 158); }
+  }
+}
+Object.assign(Kites, {id:'kites', title:'Kite Day', gesture:'Aim', hint:'Move your thumb in the panel to aim the camera. Let go to take the photo. More kites in one shot score more, but a crow spoils it.'});
+
+/* ---------- Hop: Wire Goat ---------- */
+class Goat {
+  constructor(e) { this.e = e; this.t = 0; this.score = 0; this.lives = 3; this.d = 0; this.h = 0; this.v = 0; this.held = false; this.hold = 0; this.want = 0; this.safe = 0; this.obs = []; this.at = 420; this.fx = []; while (this.obs.length < 6) this.grow(); }
+  get speed() { return 150 + Math.min(130, this.score * 1.6); }
+  grow() {
+    const k = Math.random(), kind = this.score < 4 && this.obs.length < 3 ? 'pigeon' : k < .42 ? 'pigeon' : k < .74 ? 'pots' : 'lamp';
+    this.obs.push({kind, x: this.at}); if (Math.random() < .45) this.obs.push({kind: 'flower', x: this.at + (kind === 'lamp' ? this.speed * .85 : 0), h: kind === 'lamp' ? 34 : 92});
+    this.at += this.speed * rnd(1.45, 2.1) + (kind === 'lamp' ? this.speed * .4 : 0);
+  }
+  down() { this.held = true; this.want = .13; }
+  up() { this.held = false; } cancel() { this.held = false; }
+  key(k, isDown) { if (k === 'act') isDown ? this.down() : this.up(); }
+  update(dt0) {
+    const e = this.e, dt = dt0 * e.pace; this.t += dt; this.d += this.speed * dt; this.safe = Math.max(0, this.safe - dt); this.want -= dt;
+    if (this.want > 0 && this.h === 0) { this.v = 500; this.hold = 0; this.want = 0; this.h = .01; e.play('hop'); }
+    if (this.h > 0) {
+      const light = this.held && this.v > 0 && this.hold < .3; this.hold += dt; this.h += this.v * dt; this.v -= (light ? 900 : 1900) * dt;
+      if (this.h <= 0) { this.h = 0; this.v = 0; }
+    }
+    for (const o of this.obs) {
+      const gap = o.x - this.d;
+      if (o.kind === 'flower') { if (!o.done && Math.abs(gap) < 28 && this.h < o.h + 14 && this.h + 62 > o.h - 14) { o.done = 1; this.score += 2; e.play('good', 1); this.fx.push({h: o.h, t: 0, text: '+2'}); } continue; }
+      const wide = {pigeon: 8, pots: 9, lamp: 10}[o.kind], hit = o.kind === 'lamp' ? this.h + 58 > 70 : this.h < (o.kind === 'pigeon' ? 16 : 60);
+      if (Math.abs(gap) < wide + 8 && hit && !this.safe && !o.hit) { o.hit = 1; this.lives--; this.safe = 1.3; e.play('bad'); e.buzz(60); }
+      if (gap < -30 && !o.past) { o.past = 1; if (!o.hit) this.score++; }
+    }
+    this.obs = this.obs.filter(o => o.x > this.d - 160 && !(o.kind === 'flower' && o.done)); while (this.obs.length < 7) this.grow();
+    this.fx = this.fx.filter(f => (f.t += dt) < .7); e.hud(this.score, 'Lives ' + Math.max(0, this.lives));
+    if (this.lives <= 0) e.over(this.score, 'The goat has climbed down for a snack.');
+  }
+  draw(g) {
+    const {W, H, reach} = this.e, gx = W * .27, base = Math.max(210, H - reach - 130), wire = x => base + Math.sin((x + this.d) * .006) * 7, D = this.d;
+    g.fillStyle = '#123c4a'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 22; i++) disc(g, (i * 71 + 20) % W, 40 + (i * 97) % (base - 60), 1.7, '#7fc4c4');
+    // Fairground far below: tents and strings of bulbs
+    const ground = base + 120; for (let i = -1; i < 5; i++) { const x = i * 150 - (D * .18) % 150, h = 84; g.fillStyle = i % 2 ? '#1d5a66' : '#1a5060'; g.beginPath(); g.moveTo(x, ground); g.lineTo(x + 12, ground - 40); g.lineTo(x + 62, ground - h); g.lineTo(x + 112, ground - 40); g.lineTo(x + 124, ground); g.fill(); disc(g, x + 62, ground - h - 4, 4, C.tangerine); }
+    g.fillStyle = '#0d2d39'; g.fillRect(0, ground, W, H);
+    for (let i = 0; i < 14; i++) { const x = ((i * 46 - D * .4) % (W + 60) + W + 60) % (W + 60) - 30; disc(g, x, ground + 18 + Math.sin(i * 1.7) * 7, 4, i % 2 ? C.lemon : C.rose); }
+    g.strokeStyle = C.paper; g.lineWidth = 4; g.beginPath(); for (let x = -5; x <= W + 10; x += 12) g.lineTo(x, wire(x)); g.stroke();
+    for (const o of this.obs) {
+      const x = o.x - D + gx, y = wire(x); if (x < -40 || x > W + 40) continue;
+      if (o.kind === 'pigeon') { g.fillStyle = '#b9c3e0'; g.beginPath(); g.ellipse(x, y - 11, 13, 9, -.2, 0, TAU); g.fill(); disc(g, x - 9, y - 20, 6, '#8d9ac4'); disc(g, x - 11, y - 21, 1.8, C.ink); g.fillStyle = C.tangerine; g.beginPath(); g.moveTo(x - 14, y - 21); g.lineTo(x - 21, y - 18); g.lineTo(x - 14, y - 17); g.fill(); }
+      else if (o.kind === 'pots') { for (const [dy, c] of [[0, '#d9641c'], [21, C.tangerine], [42, '#d9641c']]) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y - 11 - dy, 13, 11, 0, 0, TAU); g.fill(); g.fillRect(x - 8, y - 25 - dy, 16, 5); } }
+      else if (o.kind === 'lamp') { g.strokeStyle = '#4a7f8a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - 260); g.lineTo(x, y - 112); g.stroke(); disc(g, x, y - 92, 34, 'rgba(255,216,77,.18)'); g.fillStyle = C.lemon; g.beginPath(); g.moveTo(x - 9, y - 114); g.lineTo(x + 9, y - 114); g.lineTo(x + 16, y - 90); g.lineTo(x + 8, y - 71); g.lineTo(x - 8, y - 71); g.lineTo(x - 16, y - 90); g.fill(); }
+      else { for (let i = 0; i < 7; i++) disc(g, x + Math.cos(i * TAU / 7 + this.t) * 8, y - o.h + Math.sin(i * TAU / 7 + this.t) * 8, 5.5, C.tangerine); disc(g, x, y - o.h, 5, C.lemon); }
+    }
+    if (!(this.safe && Math.floor(this.safe * 12) % 2)) {
+      const y = wire(gx) - this.h; g.save(); g.translate(gx, y); g.rotate(this.h ? -.1 : Math.sin(this.t * 5) * .05);
+      g.strokeStyle = C.aqua; g.lineWidth = 4; g.beginPath(); g.arc(0, -13, 12, 0, TAU); g.stroke(); g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 3; i++) { const a = D * .08 + i * TAU / 6; g.moveTo(Math.cos(a) * 11, -13 + Math.sin(a) * 11); g.lineTo(-Math.cos(a) * 11, -13 - Math.sin(a) * 11); } g.stroke();
+      g.lineWidth = 4; g.strokeStyle = C.paper; g.beginPath(); g.moveTo(0, -13); g.lineTo(0, -32); g.stroke();
+      const a = D * .08; g.strokeStyle = '#d8cfee'; g.lineWidth = 5; g.lineCap = 'round'; for (const s of [0, Math.PI]) { g.beginPath(); g.moveTo(3, -33); g.lineTo(Math.cos(a + s) * 6 + 5, -21); g.lineTo(Math.cos(a + s) * 6, -13 + Math.sin(a + s) * 6); g.stroke(); }
+      g.fillStyle = C.paper; g.beginPath(); g.ellipse(-1, -40, 18, 11, -.15, 0, TAU); g.fill(); g.beginPath(); g.ellipse(16, -52, 9, 7.5, .3, 0, TAU); g.fill(); g.beginPath(); g.ellipse(9, -46, 7, 9, .4, 0, TAU); g.fill();
+      g.beginPath(); g.moveTo(17, -46); g.lineTo(23, -46); g.lineTo(18, -36); g.fill(); g.strokeStyle = C.tangerine; g.lineWidth = 4; g.beginPath(); g.moveTo(12, -58); g.quadraticCurveTo(8, -68, 0, -66); g.stroke();
+      disc(g, 18, -54, 2.1, C.ink); g.fillStyle = C.rose; g.beginPath(); g.moveTo(6, -40); g.lineTo(15, -44); g.lineTo(13, -34); g.fill(); g.restore();
+    }
+    g.fillStyle = C.lemon; g.font = '800 24px Baloo,system-ui'; g.textAlign = 'center'; for (const f of this.fx) { g.globalAlpha = 1 - f.t / .7; g.fillText(f.text, gx + 34, wire(gx) - f.h - 20 - f.t * 30); g.globalAlpha = 1; }
+  }
+}
+Object.assign(Goat, {id:'goat', title:'Wire Goat', gesture:'Hop', hint:'Tap anywhere to hop over pigeons. Hold for a bigger hop over the pots. Stay down under the lanterns.'});
+
+const GAMES = [Echo, Slippery, Lily, Goat, Kites, Lighthouse];
+if (typeof module !== 'undefined') module.exports = {makeLevel, slide, solve, DIRS, Goat};
