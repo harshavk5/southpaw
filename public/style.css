@@ -14,13 +14,20 @@ h1,h2{margin:0;font-weight:800;line-height:1;letter-spacing:-.02em}
 h1{font-size:clamp(44px,15vmin,66px)}
 h2{font-size:clamp(34px,11vmin,48px)}
 header p{margin:8px 0 0;max-width:19em}
-header a{display:inline-block;color:var(--lemon);font-weight:700;padding:10px 0}
-#rings{position:absolute;left:0;bottom:0;overflow:visible}
-#rings g{cursor:pointer;outline:none}
-#rings text{font-weight:800;fill:var(--ink);pointer-events:none}
-#rings .best{font-weight:600}
-#rings g:focus-visible path.band{stroke:var(--paper);stroke-width:5}
-#rings g:active path.band{filter:brightness(1.12)}
+#home header{pointer-events:none;z-index:2}#home h1{font-size:clamp(30px,9vmin,40px);color:#b9aee6}
+#pickname{font-size:clamp(34px,11vmin,48px);font-weight:800;line-height:1.05;margin-top:10px;color:var(--c,var(--paper))}#pickinfo{margin-top:4px}
+/* The honeycomb: drag it and the bubble under your thumb swells. */
+#field{position:absolute;inset:0;overflow:hidden;cursor:grab}#field:active{cursor:grabbing}
+.bub{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;padding:0;background:var(--c);display:grid;place-content:center;justify-items:center;will-change:transform;touch-action:none}
+.bub svg{width:50px;height:50px;fill:var(--ink);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.bub span{font-size:14px;line-height:1.05;font-weight:800;max-width:86px;margin-top:3px;pointer-events:none}
+.bub:focus-visible{outline:5px solid var(--paper);outline-offset:3px}
+#gear{position:absolute;left:calc(var(--l) + 4px);bottom:calc(var(--b) + 4px);width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;z-index:3}
+#zoom{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;pointer-events:none;visibility:hidden}
+#sheet{background:var(--night);display:flex;flex-direction:column;justify-content:flex-end;overflow-y:auto;touch-action:pan-y;padding:var(--t) 22px calc(var(--b) + 8px) calc(var(--l) + 8px)}
+#sheet h2{margin-top:auto}#stext{font-size:20px;white-space:pre-line;margin:10px 0}#snote{margin:0 0 6px;color:var(--lemon)}#sgo,#sform{display:flex;flex-direction:column;gap:10px;width:min(300px,86%);margin-top:8px}#sform{margin-bottom:0}
+#sword{font:inherit;font-size:22px;padding:12px 16px;border-radius:16px;border:3px solid var(--paper);background:var(--ink);color:var(--paper);width:100%;-webkit-user-select:text;user-select:text}
+#sgo .go{line-height:1.2;padding:12px 20px}
 button{font:inherit;font-weight:700;color:var(--ink);border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--paper);outline-offset:3px}
 .low{position:absolute;left:calc(var(--l) + 8px);bottom:calc(var(--b) + 8px);width:min(270px,74%);display:flex;flex-direction:column;gap:10px}

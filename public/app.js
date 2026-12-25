@@ -18,6 +18,7 @@ function tone(f, len, type = 'sine', vol = .16, to = f, at = 0) {
 const sounds = {
   good: n => { tone(523, .14); tone(784, .2, 'sine', .16, 784, .08); if (n > 1) tone(1047, .28, 'sine', .16, 1047, .16); },
   bad: () => tone(190, .3, 'triangle', .22, 90), hop: () => tone(300, .14, 'triangle', .12, 560), click: () => { tone(1500, .04, 'square', .07); tone(900, .05, 'square', .06, 900, .06); }, slide: () => tone(520, .16, 'sine', .08, 330),
+  tabla: d => d ? (tone(760, .12, 'triangle', .22, 690), tone(1520, .06, 'sine', .06)) : tone(118, .34, 'sine', .4, 64),
   bell: i => { const f = [330, 440, 554, 659][i]; tone(f, .5, 'sine', .2); tone(f * 2, .3, 'sine', .06); }
 };
 
@@ -28,47 +29,66 @@ const env = {
   hud(a, b) { if ($('#score').textContent !== String(a)) $('#score').textContent = a; if ($('#side').innerText !== b) $('#side').innerText = b; },
   load: (k, d) => store.get(Game.id + ':' + k, d), save: (k, v) => store.set(Game.id + ':' + k, v), say: t => { $('#live').textContent = t; },
   best(n) { const old = store.get(Game.id + ':best', 0); if (n > old) store.set(Game.id + ':best', n); return n > old; },
-  over(n, why) { if (state !== 'play') return; const old = store.get(Game.id + ':best', 0), top = env.best(n) || (game.score === old && n > 0 && Game.id === 'echo');
+  over(n, why, o = {}) { if (state !== 'play') return;
+    if (o.unit) { const k = Game.id + ':best', was = store.get(k, null), better = was === null || (o.low ? n < was : n > was), b = better ? n : was, say = x => `${x} ${o.unit}${x === 1 ? '' : 's'}${o.tail || ''}`; if (better) store.set(k, n); return show('panel', say(n), `${why} ${better ? 'That’s your best so far.' : `Your best is ${say(b)}.`}`, [['Play again', () => play(Game)], ['All games', home, 1]]); } const old = store.get(Game.id + ':best', 0), top = env.best(n) || (game.score === old && n > 0 && Game.id === 'echo');
     show('panel', `${n} ${n === 1 ? 'point' : 'points'}`, `${why} ${top ? 'That’s your best so far.' : `Your best is ${Math.max(old, n)}.`}`, [['Play again', () => play(Game)], ['All games', home, 1]]); }
 };
 
 /* ---------- Screens ---------- */
-function only(...ids) { for (const id of ['home', 'settings', 'panel', 'hud', 'hint', 'pause', 'tools']) $('#' + id).hidden = !ids.includes(id); }
+function only(...ids) { for (const id of ['home', 'sheet', 'settings', 'panel', 'hud', 'hint', 'pause', 'tools']) $('#' + id).hidden = !ids.includes(id); }
 function show(st, title, text, buttons) {
   state = st; ptr = null; only('panel'); $('#ptitle').textContent = title; $('#ptext').textContent = text;
   locked = performance.now() + 450; // a thumb already on the way down shouldn't press a new button
   $('#pbuttons').replaceChildren(...buttons.map(([label, fn, quiet]) => { const b = document.createElement('button'); b.className = quiet ? 'go quiet' : 'go'; b.textContent = label; b.onclick = () => { if (performance.now() > locked) { wake(); fn(); } }; return b; }));
   $('#pbuttons').firstChild.focus({preventScroll: true});
 }
-function home() { game = null; state = 'home'; only('home'); rings(); blank(); }
+function home() { game = null; state = 'home'; only('home'); pan.born = performance.now(); pan.near = -1; pan.vx = pan.vy = 0; honey(0, performance.now()); blank(); }
 function play(G) {
   Game = G; game = new G(env); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (G.intro && !store.get(G.id + ':seen', false)) { show('intro', G.title, G.intro, [['Start', () => { store.set(G.id + ':seen', true); resume(); }], ['All games', home, 1]]); return; }
   state = G.hint ? 'ready' : 'play'; $('#hint').textContent = G.hint; controls(); if (G.hint) $('#hint').hidden = false;
   game.update(0);
 }
-function controls() { $('#pause').classList.toggle('corner', !!game.tools || env.H < 480); only('hud', 'pause', ...(game.tools ? ['tools'] : [])); $('#hint').hidden = state !== 'ready'; }
+function controls() { $('#pause').classList.toggle('corner', !!game.tools || !!Game.corner || env.H < 480); only('hud', 'pause', ...(game.tools ? ['tools'] : [])); $('#hint').hidden = state !== 'ready'; }
 function resume() { state = 'play'; last = performance.now(); controls(); }
 function pause() { if ((state !== 'play' && state !== 'ready') || !game) return; ptr = null; game.cancel?.();
   show('paused', 'Paused', Game.intro || Game.hint, [['Keep playing', resume], ['Start over', () => play(Game), 1], ['All games', home, 1]]); if (game.tools) $('#pbuttons').children[1].remove(); }
 
-/* The home screen: each game is a ring around the point your thumb pivots on. */
-const NS = 'http://www.w3.org/2000/svg', el = (n, a, ...kids) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
-function rings() {
-  const outer = Math.min(env.W * .97, env.H * .6), core = outer * .18, w = (outer - core) / GAMES.length, svg = $('#rings');
-  svg.setAttribute('width', outer); svg.setAttribute('height', outer); svg.setAttribute('viewBox', `0 0 ${outer} ${outer}`); svg.replaceChildren();
-  const arc = r => `M0 ${outer - r}A${r} ${r} 0 0 1 ${r} ${outer}`, colours = ['#ffd84d', '#4fd0c6', '#ff6b8f', '#c3a2ff', '#8fc1ff', '#ff8a3d'];
-  const item = (label, fn, ...kids) => { const n = el('g', {role: 'button', tabindex: 0, 'aria-label': label}, ...kids); const run = () => { wake(); fn(); }; n.onclick = run; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(); } }; svg.append(n); };
-  [...GAMES.keys()].reverse().forEach(i => {
-    const G = GAMES[i], r1 = core + w * (i + 1), r0 = core + w * i + 5, best = store.get(G.id + ':best', 0), mid = (r0 + r1) / 2, id = 'tp' + i, note = best ? (G.id === 'slippery' ? `level ${best + 1}` : `best ${best}`) : G.gesture.toLowerCase();
-    const size = Math.min(w * .5, mid * .27), sub = Math.max(11, Math.min(15, w * .29)), tp = (dy, txt, cls, fs) => { const t = el('text', {class: cls, dy, 'font-size': fs, 'text-anchor': 'middle'}); const p = el('textPath', {href: '#' + id, startOffset: '50%'}); p.textContent = txt; t.append(p); return t; };
-    item(`${G.title}. ${G.gesture} to play. ${best ? note : ''}`, () => play(G),
-      el('path', {class: 'band', d: `M0 ${outer - r1}A${r1} ${r1} 0 0 1 ${r1} ${outer}H${r0}A${r0} ${r0} 0 0 0 0 ${outer - r0}Z`, fill: colours[i]}), el('path', {id, d: arc(mid), fill: 'none'}),
-      tp(size * .1, G.title, 'name', size), tp(size * .1 + sub, note, 'best', sub));
-  });
-  const c = core * .42, y = outer - core * .4;
-  item('Settings', settings, el('path', {class: 'band', d: `M0 ${outer}V${outer - core}A${core} ${core} 0 0 1 ${core} ${outer}Z`, fill: '#f3eeff'}),
-    el('path', {d: `M${c - 13} ${y - 8}h26M${c - 13} ${y + 6}h26`, stroke: '#1a1338', 'stroke-width': 4, 'stroke-linecap': 'round'}), el('circle', {cx: c + 5, cy: y - 8, r: 6, fill: '#1a1338'}), el('circle', {cx: c - 5, cy: y + 6, r: 6, fill: '#1a1338'}));
+/* The home screen: a honeycomb of bubbles. Drag to move it; whatever is under the middle swells. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const HEX = (() => { const out = [[0, 0]]; for (let k = 1; out.length < MENU.length; k++) { let q = 0, r = -k; for (const [a, b] of [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]) for (let i = 0; i < k; i++) { out.push([q, r]); q += a; r += b; } } return out.slice(0, MENU.length); })();
+const pan = {x: 0, y: 0, vx: 0, vy: 0, to: null, born: 0, near: -1}; let grab = null, launching = false;
+const bubbles = MENU.map(([G, c, icon], i) => { const b = document.createElement('button'); b.className = 'bub'; b.style.setProperty('--c', c); b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg>`; const n = document.createElement('span'); n.textContent = G.title; b.append(n);
+  b.onclick = () => { if (!b.dragged) launch(i); }; b.onfocus = () => { if (b.matches(':focus-visible')) { const p = cell(i); pan.to = [-p[0], -p[1]]; } }; $('#field').append(b); return b; });
+const step = () => Math.min(116, env.W * .285), cell = i => [step() * (HEX[i][0] + HEX[i][1] / 2), step() * .87 * HEX[i][1]];
+const focal = () => [env.W * .47, env.H < 480 ? env.H * .56 : env.H * .6];
+function place(i, now) { // where a bubble sits, and how big it is
+  const [cx, cy] = cell(i), x = cx + pan.x, y = cy + pan.y, d = Math.hypot(x / (env.W * .62), y / (env.H * .36)), k = clamp(d, 0, 1.5), size = Math.max(.24, 1.16 - .62 * k * k), pull = 1 - .2 * Math.max(0, k - .45), f = focal(), grow = calm.matches ? 1 : clamp((now - pan.born - i * 22) / 320, 0, 1), pop = grow === 1 ? 1 : 1 + 2.2 * (grow - 1) ** 3 + 1.2 * (grow - 1) ** 2;
+  return {x: f[0] + x * pull, y: f[1] + y * pull, s: size * Math.max(0, pop) * step() / 116, d};
+}
+function info(G) { const best = store.get(G.id + ':best', 0); if (!best) return `${G.gesture} to play`; return `${G.gesture} to play. ` + ({slippery: `You’re on level ${best + 1}`, maze: `You’re on maze ${best + 1}`, golf: `Best round ${best} shots`, night: `${best} of 5 endings found`, lamps: `Longest streak ${best} ${best === 1 ? 'day' : 'days'}`, chain: `Longest chain ${best} words`}[G.id] || `Best ${best}`); }
+function honey(dt, now) {
+  if (pan.to) { const k = calm.matches ? 1 : Math.min(1, dt * 9); pan.x += (pan.to[0] - pan.x) * k; pan.y += (pan.to[1] - pan.y) * k; pan.vx = pan.vy = 0; if (Math.hypot(pan.to[0] - pan.x, pan.to[1] - pan.y) < .5) pan.to = null; }
+  else if (!grab?.moved) { pan.x += pan.vx * dt; pan.y += pan.vy * dt; const q = Math.exp(-dt * 4.2); pan.vx *= q; pan.vy *= q; const lim = step() * 2.05, r = Math.hypot(pan.x, pan.y); if (r > lim) { const k = Math.min(1, dt * 9) * (1 - lim / r); pan.x -= pan.x * k; pan.y -= pan.y * k; }
+    if (!grab && Math.hypot(pan.vx, pan.vy) < 34) { let b = null, m = 1e9; bubbles.forEach((_, i) => { const p = cell(i), d = Math.hypot(p[0] + pan.x, p[1] + pan.y); if (d < m) { m = d; b = p; } }); pan.x += (-b[0] - pan.x) * Math.min(1, dt * 7); pan.y += (-b[1] - pan.y) * Math.min(1, dt * 7); } }
+  let near = 0, least = 9; bubbles.forEach((b, i) => { const p = place(i, now); if (p.d < least) { least = p.d; near = i; } b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${p.s.toFixed(3)})`; b.style.zIndex = Math.round(100 - p.d * 40); b.lastChild.style.opacity = clamp((p.s * 116 / step() - .62) * 6, 0, 1); });
+  if (near !== pan.near) { if (pan.near >= 0 && grab?.moved) { env.buzz(5); sounds.click && tone(640, .03, 'sine', .04); } pan.near = near; const [G, c] = MENU[near]; $('#pickname').textContent = G.title; $('#pickname').style.setProperty('--c', c); $('#pickinfo').textContent = info(G); }
+}
+$('#field').addEventListener('pointerdown', e => { if (launching || grab) return; grab = {id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false}; pan.vx = pan.vy = 0; pan.to = null; bubbles.forEach(b => b.dragged = false); });
+addEventListener('pointermove', e => { if (!grab || e.pointerId !== grab.id) return; if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) < 9) return; if (!grab.moved) { grab.moved = true; grab.x = e.clientX; grab.y = e.clientY; bubbles.forEach(b => b.dragged = true); }
+  const now = performance.now(), dt = Math.max(.004, (now - grab.t) / 1000), dx = e.clientX - grab.x, dy = e.clientY - grab.y, r = Math.hypot(pan.x, pan.y), lim = step() * 2.05, soft = r > lim ? .4 : 1; pan.x += dx * soft; pan.y += dy * soft; pan.vx = pan.vx * .6 + dx / dt * .4; pan.vy = pan.vy * .6 + dy / dt * .4; grab.x = e.clientX; grab.y = e.clientY; grab.t = now; });
+const letGo = e => { if (!grab || e.pointerId !== grab.id) return; if (performance.now() - grab.t > 90 || !grab.moved) pan.vx = pan.vy = 0; const m = 1500, v = Math.hypot(pan.vx, pan.vy); if (v > m) { pan.vx *= m / v; pan.vy *= m / v; } grab = null; };
+addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+// The chosen bubble grows until it fills the screen, then the game is there behind it.
+function launch(i) {
+  if (launching) return; wake(); const [G, c] = MENU[i], start = () => G.open ? words(G) : play(G); store.set('last', G.id); if (calm.matches) return start();
+  launching = true; const p = place(i, performance.now()), z = $('#zoom'), far = Math.hypot(Math.max(p.x, env.W - p.x), Math.max(p.y, env.H - p.y)) / 50 + .5, at = s => `translate(${p.x}px,${p.y}px) scale(${s})`; z.style.background = c; z.style.visibility = 'visible'; env.buzz(12); tone(330, .22, 'sine', .1, 660);
+  z.animate([{transform: at(p.s)}, {transform: at(far)}], {duration: 330, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished.then(() => { launching = false; start(); return z.animate([{opacity: 1}, {opacity: 0}], {duration: 220}).finished; }).finally(() => { launching = false; z.style.visibility = 'hidden'; z.getAnimations().forEach(a => a.cancel()); });
+}
+function words(G) { // games made of text and buttons
+  Game = G; game = null; state = 'words'; only('sheet'); const ui = v => { const sheet = $('#sheet'); locked = performance.now() + 250; $('#stitle').textContent = v.title; $('#stitle').hidden = !v.title; $('#stext').textContent = v.text; $('#snote').textContent = v.note || ''; $('#snote').hidden = !v.note; $('#sform').hidden = !v.input; $('#sform').onsubmit = e => { e.preventDefault(); const w = $('#sword').value; $('#sword').value = ''; v.input(w); };
+    $('#sgo').replaceChildren(...[...(v.go || []), ['All games', home, 1]].map(([t, fn, quiet]) => { const b = document.createElement('button'); b.className = quiet ? 'go quiet' : 'go'; b.textContent = t; b.onclick = () => { if (performance.now() > locked) { wake(); fn(); } }; return b; })); sheet.scrollTop = 0; if (v.input) $('#sword').focus({preventScroll: true}); };
+  Object.assign(ui, {play: env.play, best: env.best, load: env.load, save: env.save}); G.open(ui);
 }
 function settings() { state = 'settings'; only('settings'); paint(); }
 function paint() {
@@ -77,13 +97,13 @@ function paint() {
   $('#pause').style.bottom = `calc(${env.reach + 62}px + env(safe-area-inset-bottom))`;
 }
 document.querySelectorAll('.opt').forEach(b => b.onclick = () => { const k = b.dataset.set; set[k] = (set[k] + 1) % OPTIONS[k].length; store.set('settings', set); paint(); wake(); if (k === 'sound') tone(523, .15); if (k === 'buzz') env.buzz(30); });
-document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => ({home, undo: () => game.undo(), restart: () => game.restart()})[b.dataset.act]());
+document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => ({home, settings, undo: () => game.undo(), restart: () => game.restart()})[b.dataset.act]());
 $('#pause').onclick = pause;
 
 /* ---------- One thumb at a time ---------- */
 const at = e => { const r = stage.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('button,g') || !game || (state !== 'play' && state !== 'ready')) return;
+  if (e.target.closest('button') || !game || (state !== 'play' && state !== 'ready')) return;
   wake(); const p = at(e);
   if (p.x < 10 && e.pointerType === 'touch') return; // the palm wrapping round the phone's edge
   if (ptr !== null) return; // ignore a second touch while the thumb is down
@@ -95,7 +115,7 @@ stage.addEventListener('pointermove', e => { if (e.pointerId === ptr && state ==
 stage.addEventListener('pointerup', e => { if (e.pointerId === ptr) { ptr = null; if (state === 'play') game.up?.(at(e)); } });
 stage.addEventListener('pointercancel', e => { if (e.pointerId === ptr) { ptr = null; game?.cancel?.(); } });
 // Stops scrolling, zooming and, where the browser allows, the left-edge "back" swipe during play.
-stage.addEventListener('touchstart', e => { if (game && !e.target.closest('button,g')) e.preventDefault(); }, {passive: false});
+stage.addEventListener('touchstart', e => { if (game && !e.target.closest('button')) e.preventDefault(); }, {passive: false});
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 const KEYS = {w: 'up', a: 'left', s: 'down', d: 'right', ' ': 'act', z: 'undo', 1: 'one', 2: 'two', 3: 'three', 4: 'four', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'};
@@ -113,14 +133,16 @@ function blank() { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b2250'; g.
 function size() {
   dpr = Math.min(2, devicePixelRatio || 1); env.W = stage.clientWidth; env.H = stage.clientHeight;
   cv.width = env.W * dpr; cv.height = env.H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); paint();
-  if (state === 'home') { rings(); blank(); } else if (game) game.draw(g);
+  if (state === 'home') { pan.near = -1; blank(); } else if (game) game.draw(g);
 }
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const dt = clamp((now - last) / 1000, 0, .05); last = now;
+  if (state === 'home') honey(dt, now);
   if (game && (state === 'play' || state === 'ready')) { if (state === 'play') game.update(dt); if (game) { g.setTransform(dpr, 0, 0, dpr, 0, 0); game.draw(g); } }
   requestAnimationFrame(frame);
 }
 addEventListener('resize', size);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+const lastPlayed = MENU.findIndex(m => m[0].id === store.get('last', '')); if (lastPlayed > 0) { size(); const p = cell(lastPlayed); pan.x = -p[0]; pan.y = -p[1]; }
 size(); home(); requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

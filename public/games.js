@@ -405,5 +405,4 @@ class Goat {
 }
 Object.assign(Goat, {id:'goat', title:'Wire Goat', gesture:'Hop', hint:'Tap anywhere to hop over pigeons. Hold for a bigger hop over the pots. Stay down under the lanterns.'});
 
-const GAMES = [Echo, Slippery, Lily, Goat, Kites, Lighthouse];
 if (typeof module !== 'undefined') module.exports = {makeLevel, slide, solve, DIRS, Goat};
