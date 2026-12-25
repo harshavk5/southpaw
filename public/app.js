@@ -23,7 +23,7 @@ const sounds = {
 };
 
 /* ---------- Roasts: one for every life lost ---------- */
-let burning = 0; const jab = () => (Game?.coder && Math.random() < .75 ? roastSh : roast)();
+let burning = 0, rested = 0; const jab = () => (Game?.coder && Math.random() < .75 ? roastSh : roast)();
 function burn() { if (set.roast || state !== 'play') return; const b = $('#burn'); b.textContent = jab(); b.hidden = false; b.className = Game.corner || env.H < 480 ? 'low-burn' : ''; if (!calm.matches) b.animate([{transform: 'scale(.7) rotate(-4deg)'}, {transform: 'scale(1.06) rotate(1deg)', offset: .6}, {transform: 'none'}], 240); clearTimeout(burning); burning = setTimeout(() => b.hidden = true, 3200); }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -31,13 +31,13 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const env = {
   W: 0, H: 0, get reach() { return Math.min([165, 212, 255][set.reach], env.H * .46, env.W * .72); }, get pace() { return set.pace ? 1 : .62; },
   play: (s, n) => { sounds[s](n); if (s === 'bad') burn(); }, buzz: ms => { if (!set.buzz && navigator.vibrate) navigator.vibrate(ms); },
-  hud(a, b) { if ($('#score').textContent !== String(a)) $('#score').textContent = a; if ($('#side').innerText !== b) $('#side').innerText = b; },
+  hud(a, b) { if ($('#score').textContent !== String(a)) { $('#score').textContent = a; $('#score').classList.toggle('wide', String(a).length > 6); } if ($('#side').innerText !== b) $('#side').innerText = b; },
   load: (k, d) => store.get(Game.id + ':' + k, d), save: (k, v) => store.set(Game.id + ':' + k, v), say: t => { $('#live').textContent = t; },
   best(n) { const old = store.get(Game.id + ':best', 0); if (n > old) store.set(Game.id + ':best', n); return n > old; },
   over(n, why, o = {}) { if (state !== 'play') return;
     if (o.unit) { const k = Game.id + ':best', was = store.get(k, null), better = was === null || (o.low ? n < was : n > was), b = better ? n : was, say = x => `${x} ${o.unit}${x === 1 ? '' : 's'}${o.tail || ''}`; if (better) store.set(k, n); return show('panel', say(n), `${why} ${better ? 'That’s your best so far.' : `Your best is ${say(b)}.`}`, [['Play again', () => play(Game)], ['All games', home, 1]]); } const old = store.get(Game.id + ':best', 0), top = env.best(n) || (game.score === old && n > 0 && Game.id === 'echo');
     const short = old - n + 1, close = !top && n > 0 && short <= Math.max(3, old * .2);
-    show('panel', `${n} ${n === 1 ? 'point' : 'points'}`, `${why} ${top ? 'That’s your best so far. Don’t let it go to your head.' : `Your best is ${old}.${close ? ` ${short} more and you had it.` : ''}`}`, [['Play again', () => play(Game, true)], ['Something else', surprise, 1], ['All games', home, 1]]); if (!top && !set.roast) { $('#pjab').textContent = jab(); $('#pjab').hidden = false; } }
+    show('panel', `${n} ${n === 1 ? 'point' : 'points'}`, `${why} ${top ? 'That’s your best so far. Don’t let it go to your head.' : `Your best is ${old}.${close ? ` ${short} more and you had it.` : ''}`}`, [['Play again', () => play(Game, true)], ['Something else', surprise, 1], ['All games', home, 1]]); const hours = Math.floor((performance.now() + 9e5) / 36e5); if (hours > rested) { rested = hours; $('#pjab').textContent = 'You’ve been here about ' + (hours > 1 ? hours + ' hours' : 'an hour') + '. Your chai is cold and your eyes are dry. The game will wait.'; $('#pjab').hidden = false; } else if (!top && !set.roast) { $('#pjab').textContent = jab(); $('#pjab').hidden = false; } }
 };
 
 /* ---------- Screens ---------- */
@@ -59,7 +59,7 @@ function play(G, again) {
 function controls() { $('#pause').classList.toggle('corner', !!game.tools || !!Game.corner || env.H < 480); only('hud', 'pause', ...(game.tools ? ['tools'] : [])); $('#hint').hidden = state !== 'ready'; }
 function resume() { state = 'play'; last = performance.now(); controls(); }
 function pause() { if ((state !== 'play' && state !== 'ready') || !game) return; ptr = null; game.cancel?.();
-  show('paused', 'Paused', Game.intro || Game.hint, [['Keep playing', resume], ['Start over', () => play(Game), 1], ['All games', home, 1]]); if (game.tools) $('#pbuttons').children[1].remove(); }
+  show('paused', 'Paused', Game.intro || Game.hint, [['Keep playing', resume], ['Start over', () => { if (Game.saved) store.set(Game.id + ':run', null); play(Game); }, 1], ['All games', home, 1]]); if (game.tools || Game.forever) $('#pbuttons').children[1].remove(); }
 
 /* The home screen: a honeycomb of bubbles. Drag to move it; whatever is under the middle swells. */
 const HEX = (() => { const out = [[0, 0]]; for (let k = 1; out.length < MENU.length; k++) { let q = 0, r = -k; for (const [a, b] of [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]) for (let i = 0; i < k; i++) { out.push([q, r]); q += a; r += b; } } return out.slice(0, MENU.length); })();
@@ -68,7 +68,7 @@ const pan = {x: 0, y: 0, vx: 0, vy: 0, to: null, born: 0, near: -1}; let grab = 
 let slot = [], rim = 1;
 function arrange() {
   const on = MENU.map((m, i) => i).filter(i => group === 'All' || MENU[i][3] === group), spots = HEX.slice(0, on.length); slot = MENU.map(() => null);
-  if (group === 'All') { const mid = on.filter(i => MENU[i][3] === 'Classics').length, ang = ([q, r]) => Math.atan2(r, q + r / 2); spots.push(...spots.splice(mid).sort((a, b) => ang(a) - ang(b))); }
+  if (group === 'All') { const mid = on.filter(i => ['Marathon', 'Classics'].includes(MENU[i][3])).length; on.sort((a, b) => (MENU[b][3] === 'Marathon') - (MENU[a][3] === 'Marathon')); const ang = ([q, r]) => Math.atan2(r, q + r / 2); spots.push(...spots.splice(mid).sort((a, b) => ang(a) - ang(b))); }
   on.forEach((i, k) => slot[i] = [...spots[k], k]); rim = Math.max(...spots.map(([q, r]) => Math.hypot(q + r / 2, r * .87)));
 }
 arrange();
@@ -80,7 +80,7 @@ function place(i, now) { // where a bubble sits, and how big it is
   const [cx, cy] = cell(i), x = cx + pan.x, y = cy + pan.y, d = Math.hypot(x / (env.W * .62), y / (env.H * .36)), k = clamp(d, 0, 1.5), size = Math.max(.24, 1.16 - .62 * k * k), pull = 1 - .2 * Math.max(0, k - .45), f = focal(), grow = calm.matches ? 1 : clamp((now - pan.born - Math.min(24, slot[i][2]) * 20) / 320, 0, 1), pop = grow === 1 ? 1 : 1 + 2.2 * (grow - 1) ** 3 + 1.2 * (grow - 1) ** 2;
   return {x: f[0] + x * pull, y: f[1] + y * pull, s: size * Math.max(0, pop) * step() / 116, d};
 }
-function info(G) { const best = store.get(G.id + ':best', 0); const to = G.gesture === 'Pull' ? 'Pull and let go' : `${G.gesture} to play`; if (!best) return to; return `${to}. ` + ({slippery: `You’re on level ${best + 1}`, maze: `You’re on maze ${best + 1}`, golf: `Best round ${best} shots`, night: `${best} of 5 endings found`, lamps: `Longest streak ${best} ${best === 1 ? 'day' : 'days'}`, chain: `Longest chain ${best} words`}[G.id] || `Best ${best}`); }
+function info(G) { const best = store.get(G.id + ':best', 0); if (G.saved && store.get(G.id + ':run', null) || G.forever && store.get(G.id + ':save', null)) return 'Saved. Tap to carry on'; const to = G.gesture === 'Pull' ? 'Pull and let go' : `${G.gesture} to play`; if (!best) return to; return `${to}. ` + ({slippery: `You’re on level ${best + 1}`, maze: `You’re on maze ${best + 1}`, golf: `Best round ${best} shots`, night: `${best} of 5 endings found`, lamps: `Longest streak ${best} ${best === 1 ? 'day' : 'days'}`, chain: `Longest chain ${best} words`, chai: `${best} ${best === 1 ? 'star' : 'stars'} earned`, bore: `Deepest ${best} m`, bhoot: `Best ${best}`, deck: `Best ${best} incidents`}[G.id] || `Best ${best}`); }
 function honey(dt, now) {
   if (pan.to) { const k = calm.matches ? 1 : Math.min(1, dt * 9); pan.x += (pan.to[0] - pan.x) * k; pan.y += (pan.to[1] - pan.y) * k; pan.vx = pan.vy = 0; if (Math.hypot(pan.to[0] - pan.x, pan.to[1] - pan.y) < .5) pan.to = null; }
   else if (!grab?.moved) { pan.x += pan.vx * dt; pan.y += pan.vy * dt; const q = Math.exp(-dt * 4.2); pan.vx *= q; pan.vy *= q; const lim = limit(), r = Math.hypot(pan.x, pan.y); if (r > lim) { const k = Math.min(1, dt * 9) * (1 - lim / r); pan.x -= pan.x * k; pan.y -= pan.y * k; }

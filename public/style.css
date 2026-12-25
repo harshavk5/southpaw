@@ -61,3 +61,4 @@ button:focus-visible{outline:4px solid var(--paper);outline-offset:3px}
 #field{isolation:isolate}
 @media (max-height:480px){.opt,.go{min-height:42px}#settings header p,#tally{display:none}#settings .low{gap:5px}#home h1{display:none}#home header p{margin-top:2px}#pickname{font-size:28px}
 #gear{width:44px;height:44px}#dock{left:calc(var(--l) + 56px);gap:6px}#dock button{min-height:44px;padding:0 13px;font-size:15px}#burn.low-burn{font-size:13px;min-height:44px}#pjab{font-size:17px;margin-top:6px}}
+#score.wide{font-size:31px;padding-top:10px;max-width:58%}
