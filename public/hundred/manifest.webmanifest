@@ -1,0 +1,1 @@
+{"name":"Hundred","short_name":"Hundred","description":"A hundred small tools","start_url":"./","display":"standalone","background_color":"#d5eae1","theme_color":"#d5eae1","icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
