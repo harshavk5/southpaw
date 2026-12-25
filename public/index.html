@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Southpaw: games for one left hand</title>
-<meta name="description" content="Free phone games you can play completely with your left hand. No second hand, no tilting, no sign-up.">
+<meta name="description" content="A hundred free phone games you can play completely with your left hand. No second hand, no tilting, no sign-up.">
 <meta name="theme-color" content="#2b2250">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -16,8 +16,9 @@
   <canvas id="c" aria-hidden="true"></canvas>
 
   <section id="home" class="screen">
-    <header><h1>Southpaw</h1><p id="pickname"></p><p id="pickinfo"></p></header>
+    <header><h1>Southpaw</h1><p id="pickname"></p><p id="pickinfo"></p><p id="tally"></p></header>
     <div id="field" role="group" aria-label="Choose a game"></div>
+    <div id="dock"><button id="group" aria-label="Change the group of games shown"></button><button id="dice">Surprise me</button></div>
     <button id="gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><path d="M8 17h32M8 31h32" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="31" cy="17" r="7" fill="currentColor"/><circle cx="17" cy="31" r="7" fill="currentColor"/></svg></button>
   </section>
 
@@ -31,6 +32,7 @@
       <button class="opt" data-set="pace"><span>Speed</span><b></b></button>
       <button class="opt" data-set="sound"><span>Sound</span><b></b></button>
       <button class="opt" data-set="buzz"><span>Vibration</span><b></b></button>
+      <button class="opt" data-set="roast"><span>Roasts when you lose</span><b></b></button>
       <button class="go" data-act="home">Done</button>
     </div>
   </section>
@@ -40,11 +42,12 @@
     <div id="side"></div>
   </div>
   <p id="hint" hidden></p>
+  <p id="burn" role="status" hidden></p>
   <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <div id="tools" hidden><button data-act="undo">Undo</button><button data-act="restart">Restart</button></div>
 
   <section id="panel" class="screen" hidden role="dialog" aria-labelledby="ptitle">
-    <header><h2 id="ptitle"></h2><p id="ptext"></p></header>
+    <header><h2 id="ptitle"></h2><p id="ptext"></p><p id="pjab" hidden></p></header>
     <div class="low" id="pbuttons"></div>
   </section>
   <div id="zoom" aria-hidden="true"></div>
@@ -52,6 +55,12 @@
 </main>
 <script src="games.js"></script>
 <script src="more.js"></script>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+<script src="street.js"></script>
+<script src="arcade.js"></script>
+<script src="school.js"></script>
+<script src="menu.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
